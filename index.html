@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpecSwap – pass on your old specs</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b5c6b">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#eef3f4;--card:#fff;--ink:#12212b;--mute:#5d6c75;--line:#d5dee2;--ac:#0b5c6b;--acx:#fff;--chip:#e3eef0;--warn:#a4410c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f171b;--card:#18242a;--ink:#e8f0f2;--mute:#93a5ad;--line:#2a3b43;--ac:#5cc8d9;--acx:#06242a;--chip:#213139;--warn:#f0a56b}}
+:root[data-theme="dark"]{--bg:#0f171b;--card:#18242a;--ink:#e8f0f2;--mute:#93a5ad;--line:#2a3b43;--ac:#5cc8d9;--acx:#06242a;--chip:#213139;--warn:#f0a56b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+h1,h2,h3,button,label,input,select,.ui{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+header h1{font-size:2rem;margin:.2em 0 .1em;letter-spacing:-.02em}
+header p{margin:0 0 16px;color:var(--mute);max-width:56ch}
+nav{display:flex;gap:8px;margin-bottom:18px}
+nav button{flex:1;padding:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700;font-size:1rem;border-radius:10px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{font-size:1.15rem;margin:0 0 4px}
+.hint{color:var(--mute);font-size:.9rem;margin:0 0 12px}
+.rx{width:100%;border-collapse:collapse;margin:8px 0 14px}
+.rx th,.rx td{padding:6px 4px;text-align:left;font-size:.9rem}
+.rx th{color:var(--mute);font-weight:600}
+.rx td:first-child{font-weight:700;white-space:nowrap}
+input,select{width:100%;padding:10px;font-size:1rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+label{display:block;font-size:.85rem;font-weight:600;margin-bottom:4px}
+.btn{padding:12px 20px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font-weight:700;font-size:1rem;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.slot{border:2px dashed var(--line);border-radius:10px;padding:8px;text-align:center;position:relative;min-height:130px;display:flex;flex-direction:column;justify-content:center;align-items:center;cursor:pointer}
+.slot.ok{border-style:solid;border-color:var(--ac)}
+.slot input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.slot img{max-width:100%;max-height:90px;border-radius:6px;margin-bottom:4px}
+.slot b{font-size:.85rem}.slot small{color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;padding:0;color:inherit;font-family:inherit}
+.card .ph{aspect-ratio:4/3;background:var(--chip);display:grid;place-items:center;font-size:3rem;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover}
+.card .bd{padding:12px}
+.card h3{margin:0 0 6px;font-size:1.02rem}
+.pw{font:.82rem/1.5 "Courier New",monospace;background:var(--chip);border-radius:8px;padding:6px 8px;margin:6px 0}
+.pw div{display:flex;justify-content:space-between;gap:8px}
+.price{font:700 1.15rem "Trebuchet MS",sans-serif}
+.tag{display:inline-block;font:700 .75rem "Trebuchet MS",sans-serif;padding:3px 8px;border-radius:99px;background:var(--ac);color:var(--acx);margin-right:4px}
+.tag.o{background:var(--chip);color:var(--ink)}
+dialog{border:0;border-radius:14px;padding:0;max-width:640px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dl{padding:18px}
+.main{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--chip);border-radius:10px}
+.th{display:flex;gap:6px;margin:8px 0;overflow-x:auto}
+.th img{width:64px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent}
+.th img.on{border-color:var(--ac)}
+.err{color:var(--warn);font-weight:600;margin:8px 0}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+.foot{color:var(--mute);font-size:.82rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>SpecSwap</h1>
+<p>Your power changed, but your specs are still in good shape. Sell them to someone whose power matches, or find a pair that already fits you.</p>
+</header>
+<nav role="tablist">
+<button role="tab" id="t-buy" aria-selected="true">Find specs</button>
+<button role="tab" id="t-sell" aria-selected="false">Sell my specs</button>
+</nav>
+
+<section id="buy">
+<div class="panel">
+<h2>Enter your power</h2>
+<p class="hint">Copy it from your eye prescription. Leave blank what you don’t need to match.</p>
+<table class="rx">
+<tr><th></th><th>SPH</th><th>CYL</th></tr>
+<tr><td>Right eye</td><td><input id="f-rsph" type="number" step="0.25" aria-label="Right SPH"></td><td><input id="f-rcyl" type="number" step="0.25" aria-label="Right CYL"></td></tr>
+<tr><td>Left eye</td><td><input id="f-lsph" type="number" step="0.25" aria-label="Left SPH"></td><td><input id="f-lcyl" type="number" step="0.25" aria-label="Left CYL"></td></tr>
+</table>
+<div class="row">
+<div><label for="f-tol">Allowed difference</label><select id="f-tol"><option value="0">Exact match</option><option value="0.25" selected>Within ±0.25</option><option value="0.5">Within ±0.50</option></select></div>
+<div><label for="f-type">Lens type</label><select id="f-type"><option value="">Any</option><option>Single vision</option><option>Bifocal</option><option>Progressive</option></select></div>
+<div><label for="f-max">Max price (₹)</label><input id="f-max" type="number" min="0" step="50"></div>
+</div>
+<button class="btn ghost" id="f-clear">Clear filters</button>
+</div>
+<div id="count" class="hint"></div>
+<div id="list" class="grid"></div>
+</section>
+
+<section id="sell" hidden>
+<form class="panel" id="sf" novalidate>
+<h2>Post your specs</h2>
+<p class="hint">Buyers trust listings with clear photos and the exact power. All four photos are required.</p>
+<div class="row">
+<div><label for="s-title">Title</label><input id="s-title" placeholder="Black rectangular frame, like new" required></div>
+<div><label for="s-price">Price (₹)</label><input id="s-price" type="number" min="0" step="10" required></div>
+</div>
+<div class="row">
+<div><label for="s-frame">Frame type</label><select id="s-frame"><option>Full rim</option><option>Half rim</option><option>Rimless</option></select></div>
+<div><label for="s-type">Lens type</label><select id="s-type"><option>Single vision</option><option>Bifocal</option><option>Progressive</option></select></div>
+<div><label for="s-cond">Condition</label><select id="s-cond"><option>Like new</option><option>Good</option><option>Used, minor scratches</option></select></div>
+<div><label for="s-age">Used for</label><select id="s-age"><option>Less than 6 months</option><option selected>6–12 months</option><option>1–2 years</option><option>2+ years</option></select></div>
+</div>
+<h2>Power (from your prescription)</h2>
+<table class="rx">
+<tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th></tr>
+<tr><td>Right eye</td><td><input id="s-rsph" type="number" step="0.25" aria-label="Right SPH"></td><td><input id="s-rcyl" type="number" step="0.25" aria-label="Right CYL"></td><td><input id="s-rax" type="number" min="0" max="180" aria-label="Right axis"></td></tr>
+<tr><td>Left eye</td><td><input id="s-lsph" type="number" step="0.25" aria-label="Left SPH"></td><td><input id="s-lcyl" type="number" step="0.25" aria-label="Left CYL"></td><td><input id="s-lax" type="number" min="0" max="180" aria-label="Left axis"></td></tr>
+</table>
+<div class="row">
+<div><label for="s-add">ADD (reading), if any</label><input id="s-add" type="number" step="0.25"></div>
+<div><label for="s-pd">PD (mm), if known</label><input id="s-pd" type="number" step="0.5"></div>
+</div>
+<h2>Photos</h2>
+<div class="slots" id="slots"></div>
+<div class="row">
+<div><label for="s-name">Your name</label><input id="s-name" required></div>
+<div><label for="s-phone">Phone / WhatsApp</label><input id="s-phone" type="tel" required></div>
+<div><label for="s-city">City</label><input id="s-city" required></div>
+<div><label for="s-pin">4-digit PIN</label><input id="s-pin" inputmode="numeric" maxlength="4" placeholder="To remove it later"></div>
+</div>
+<div id="serr" class="err" role="alert"></div>
+<button class="btn" type="submit">Post listing</button>
+</form>
+</section>
+<p class="foot">Always check the power with an optician before buying used specs. <a href="privacy.html">Privacy policy</a></p>
+</div>
+
+<dialog id="dlg"><div class="dl" id="dbody"></div></dialog>
+
+<script>
+const KEY="specswap:v1";
+const SLOTS=[["front","Front view"],["side","Side view"],["lens","Lens close-up"],["slip","Power slip"],["x1","Extra photo (optional)"],["x2","Extra photo (optional)"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>v===""||v==null?null:parseFloat(v);
+const fmt=n=>n==null?"–":(n>0?"+":"")+n.toFixed(2);
+const seed=()=>[
+{id:1,title:"Sample: Tortoise full-rim frame",price:600,frame:"Full rim",type:"Single vision",cond:"Like new",age:"6–12 months",rsph:-2.0,rcyl:-0.5,rax:90,lsph:-2.25,lcyl:-0.5,lax:85,add:null,pd:62,name:"Priya",phone:"9000000001",city:"Salem",imgs:[],sample:true},
+{id:2,title:"Sample: Black metal half-rim",price:450,frame:"Half rim",type:"Single vision",cond:"Good",age:"1–2 years",rsph:-1.5,rcyl:0,rax:null,lsph:-1.5,lcyl:0,lax:null,add:null,pd:63,name:"Karthik",phone:"9000000002",city:"Erode",imgs:[],sample:true}];
+const FB=!!(typeof firebase!=="undefined"&&window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FIREBASE_CONFIG.apiKey!=="PASTE_API_KEY");
+let items=[],db=null;
+async function h(s){if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("specswap"+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}let a=7;for(const c of "specswap"+s)a=(a*31+c.charCodeAt(0))>>>0;return String(a)}
+if(FB){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();
+  db.collection("listings").orderBy("id","desc").limit(200).onSnapshot(sn=>{items=sn.docs.map(d=>({...d.data(),docId:d.id}));render()},()=>{});}
+else{try{items=JSON.parse(localStorage.getItem(KEY)||"null")||seed()}catch(e){items=seed()}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch(e){return !(e&&e.name==="QuotaExceededError")}};
+
+/* tabs */
+function tab(t){
+  $("buy").hidden=t!=="buy";$("sell").hidden=t!=="sell";
+  $("t-buy").setAttribute("aria-selected",t==="buy");$("t-sell").setAttribute("aria-selected",t==="sell");
+}
+$("t-buy").onclick=()=>tab("buy");$("t-sell").onclick=()=>tab("sell");
+
+/* matching */
+function match(it,f){
+  let d=0;
+  for(const [fk,ik] of [["rsph","rsph"],["rcyl","rcyl"],["lsph","lsph"],["lcyl","lcyl"]]){
+    if(f[fk]===null)continue;
+    const diff=Math.abs((it[ik]??0)-f[fk]);
+    if(diff>f.tol+1e-9)return null;
+    d+=diff;
+  }
+  if(f.type&&it.type!==f.type)return null;
+  if(f.max!==null&&it.price>f.max)return null;
+  return d;
+}
+function render(){
+  const f={rsph:num($("f-rsph").value),rcyl:num($("f-rcyl").value),lsph:num($("f-lsph").value),lcyl:num($("f-lcyl").value),tol:parseFloat($("f-tol").value),type:$("f-type").value,max:num($("f-max").value)};
+  const filtered=f.rsph!==null||f.rcyl!==null||f.lsph!==null||f.lcyl!==null;
+  const res=items.filter(x=>(x.reports||0)<3).map(it=>({it,d:match(it,f)})).filter(x=>x.d!==null).sort((a,b)=>a.d-b.d||b.it.id-a.it.id);
+  $("count").textContent=res.length?`${res.length} pair${res.length>1?"s":""} found`+(filtered?", closest match first":""):"";
+  $("list").innerHTML=res.length?res.map(({it,d})=>`
+  <button class="card" data-id="${it.id}">
+    <div class="ph">${it.imgs[0]?`<img src="${it.imgs[0]}" alt="">`:"👓"}</div>
+    <div class="bd">
+      ${filtered?`<span class="tag">${d===0?"Exact match":"Off by "+d.toFixed(2)}</span>`:""}<span class="tag o">${esc(it.cond)}</span>
+      <h3>${esc(it.title)}</h3>
+      <div class="pw"><div><span>R</span><span>${fmt(it.rsph)} / ${fmt(it.rcyl)}</span></div><div><span>L</span><span>${fmt(it.lsph)} / ${fmt(it.lcyl)}</span></div></div>
+      <div class="price">₹${esc(it.price)}</div>
+      <small class="ui" style="color:var(--mute)">${esc(it.city)} · ${esc(it.type)}</small>
+    </div></button>`).join(""):`<div class="empty" style="grid-column:1/-1">No pairs match this power yet. Try a wider difference, or check back soon.</div>`;
+}
+document.querySelectorAll("#buy input,#buy select").forEach(e=>e.addEventListener("input",render));
+$("f-clear").onclick=()=>{document.querySelectorAll("#buy input").forEach(e=>e.value="");$("f-type").value="";$("f-tol").value="0.25";render()};
+$("list").onclick=e=>{const c=e.target.closest(".card");if(c)openItem(+c.dataset.id)};
+
+/* details */
+function openItem(id){
+  const it=items.find(x=>x.id===id);if(!it)return;
+  const labels=SLOTS.map(s=>s[1]);
+  const imgs=it.imgs.filter(Boolean);
+  $("dbody").innerHTML=`
+  ${imgs.length?`<img class="main" id="mainimg" src="${imgs[0]}" alt="Photo of ${esc(it.title)}"><div class="th">${imgs.map((s,i)=>`<img src="${s}" data-i="${i}" class="${i?"":"on"}" alt="Photo ${i+1}">`).join("")}</div>`:`<div class="main" style="display:grid;place-items:center;font-size:4rem">👓</div>`}
+  <h2 style="font-size:1.3rem;margin-top:8px">${esc(it.title)}</h2>
+  <div class="price">₹${esc(it.price)}</div>
+  <table class="rx"><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th></tr>
+  <tr><td>Right</td><td>${fmt(it.rsph)}</td><td>${fmt(it.rcyl)}</td><td>${it.rax??"–"}</td></tr>
+  <tr><td>Left</td><td>${fmt(it.lsph)}</td><td>${fmt(it.lcyl)}</td><td>${it.lax??"–"}</td></tr></table>
+  <p class="ui" style="margin:6px 0">${esc(it.frame)} · ${esc(it.type)} · ${esc(it.cond)} · used ${esc(it.age).toLowerCase()}${it.add!=null?` · ADD ${fmt(it.add)}`:""}${it.pd?` · PD ${esc(it.pd)} mm`:""}</p>
+  <p class="ui" style="margin:6px 0"><b>${esc(it.name)}</b>, ${esc(it.city)}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <a class="btn" style="text-decoration:none" href="tel:${esc(it.phone)}">Call seller</a>
+    <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${esc(String(it.phone).replace(/\D/g,""))}">WhatsApp</a>
+    <button class="btn danger" id="sold">Mark as sold</button>
+    <button class="btn ghost" id="rep">Report</button>
+    <button class="btn ghost" id="close">Close</button>
+  </div>`;
+  $("dlg").showModal();
+  $("close").onclick=()=>$("dlg").close();
+  $("rep").onclick=async()=>{if(!confirm("Report this listing as fake or wrong?"))return;
+    if(FB&&it.docId){try{await db.collection("listings").doc(it.docId).update({reports:firebase.firestore.FieldValue.increment(1)})}catch(e){}}
+    alert("Thanks. We will review this listing.");$("dlg").close()};
+  $("sold").onclick=async()=>{const p=prompt("Enter your 4-digit PIN to remove this listing");if(p===null)return;
+    if(it.pinHash&&await h(p)!==it.pinHash){alert("Wrong PIN.");return}
+    if(FB&&it.docId){await db.collection("listings").doc(it.docId).delete()}else{items=items.filter(x=>x.id!==id);save();render()}
+    $("dlg").close()};
+  $("dbody").querySelectorAll(".th img").forEach(t=>t.onclick=()=>{$("mainimg").src=t.src;$("dbody").querySelectorAll(".th img").forEach(x=>x.classList.remove("on"));t.classList.add("on")});
+}
+$("dlg").addEventListener("click",e=>{if(e.target===$("dlg"))$("dlg").close()});
+
+/* photos */
+const pics={};
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onerror=rej;
+    r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
+      const s=Math.min(1,640/Math.max(im.width,im.height));
+      const c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      res(c.toDataURL("image/jpeg",.6))};im.src=r.result};
+    r.readAsDataURL(file);
+  });
+}
+$("slots").innerHTML=SLOTS.map(([k,l])=>`<label class="slot" id="sl-${k}"><span class="ui"><b>${l}</b><br><small>Tap to add</small></span><input type="file" accept="image/*" data-k="${k}"></label>`).join("");
+$("slots").addEventListener("change",async e=>{
+  const inp=e.target;if(!inp.files[0])return;
+  try{
+    const d=await shrink(inp.files[0]);pics[inp.dataset.k]=d;
+    const sl=$("sl-"+inp.dataset.k);sl.classList.add("ok");
+    sl.firstElementChild.innerHTML=`<img src="${d}" alt=""><br><small>Tap to change</small>`;
+  }catch(x){$("serr").textContent="That file could not be read as an image. Try a JPG or PNG."}
+});
+
+/* submit */
+$("sf").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v=id=>$(id).value.trim();
+  const missing=["front","side","lens","slip"].filter(k=>!pics[k]);
+  const err=$("serr");
+  if(!v("s-title")||!v("s-price")||!v("s-name")||!v("s-phone")||!v("s-city")){err.textContent="Fill in the title, price, your name, phone and city.";return}
+  if($("s-rsph").value===""&&$("s-lsph").value===""){err.textContent="Enter the power for at least one eye.";return}
+  if(missing.length){err.textContent="Add the missing photos: "+missing.map(k=>SLOTS.find(s=>s[0]===k)[1].toLowerCase()).join(", ")+".";return}
+  if(!/^\d{4}$/.test(v("s-pin"))){err.textContent="Set a 4-digit PIN. You need it to remove the listing later.";return}
+  const it={id:Date.now(),title:v("s-title"),price:num(v("s-price")),frame:v("s-frame"),type:v("s-type"),cond:v("s-cond"),age:v("s-age"),
+    rsph:num(v("s-rsph")),rcyl:num(v("s-rcyl")),rax:num(v("s-rax")),lsph:num(v("s-lsph")),lcyl:num(v("s-lcyl")),lax:num(v("s-lax")),
+    add:num(v("s-add")),pd:num(v("s-pd")),name:v("s-name"),phone:v("s-phone"),city:v("s-city"),
+    imgs:SLOTS.map(s=>pics[s[0]]).filter(Boolean)};
+  h(v("s-pin")).then(ph=>{
+    it.pinHash=ph;
+    const finish=()=>{err.textContent="";$("sf").reset();for(const k in pics)delete pics[k];
+      document.querySelectorAll(".slot").forEach((sl,i)=>{sl.classList.remove("ok");sl.firstElementChild.innerHTML=`<b>${SLOTS[i][1]}</b><br><small>Tap to add</small>`});
+      tab("buy");render();window.scrollTo(0,0)};
+    if(FB){db.collection("listings").add(it).then(finish).catch(()=>{err.textContent="Could not post. Check your internet and try again."})}
+    else{items.unshift(it);if(!save()){items.shift();err.textContent="Storage is full. Remove an old listing or use smaller photos.";return}finish()}
+  });
+});
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+render();
+</script>
+</body>
+</html>
